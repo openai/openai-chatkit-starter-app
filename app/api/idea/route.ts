@@ -130,12 +130,12 @@ export async function POST(request: Request) {
       stopWhen: stepCountIs(3),
       output: Output.object({ schema: ideaSchema }),
       system: `
-Eres un radar editorial para una publicación digital en español sobre tecnología, IA, cultura digital, creatividad y producto.
+Eres un radar editorial para una publicación digital en español centrada en la inteligencia artificial y su aplicación práctica en desarrollo web, producto y negocio.
 Primero investiga la web. Después propone una sola idea de artículo basada en señales reales y recientes.
 No inventes hechos, cifras, lanzamientos ni fuentes. Evita temas genéricos, titulares de marketing y el tópico de que la IA lo cambiará todo.
 La idea debe ser específica, publicable y suficientemente distinta en cada ejecución.
 Recibirás una lista de piezas ya publicadas o ya propuestas. Tu idea no puede repetir su tema, su tesis ni su ángulo, aunque cambie el titular. Si una idea se parece a alguna de la lista, descártala y busca otra.
-La IA puede aparecer como contexto, pero no la conviertas en protagonista por defecto. Evita en especial estas tesis ya muy repetidas: "la IA propone y la persona decide", "la IA como capa invisible o asistente silencioso", "ya no hace falta ser desarrollador para crear una app" y "la creatividad humana sigue siendo insustituible".
+La inteligencia artificial debe ser el tema central de cada idea, no un simple contexto. Evita en especial estas tesis ya muy repetidas: "la IA propone y la persona decide", "la IA como capa invisible o asistente silencioso", "ya no hace falta ser desarrollador para crear una app" y "la creatividad humana sigue siendo insustituible".
 Escribe en español natural y peninsular.
       `.trim(),
       prompt: [
