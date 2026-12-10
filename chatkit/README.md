@@ -5,7 +5,10 @@ requests to OpenAI through the ChatKit server library.
 
 ## Quick start
 
+From the repository root, run:
+
 ```bash
+cd chatkit
 npm install
 npm run dev
 ```
@@ -21,8 +24,8 @@ What happens:
 - `VITE_CHATKIT_API_URL` (optional, defaults to `/chatkit`)
 - `VITE_CHATKIT_API_DOMAIN_KEY` (optional, defaults to `domain_pk_localhost_dev`)
 
-Set `OPENAI_API_KEY` in your shell or in `.env.local` at the repo root before
-running the backend. Register a production domain key in the OpenAI dashboard
+Before running `npm run dev`, set `OPENAI_API_KEY` in your shell or in
+`chatkit/.env.local` next to this README. Register a production domain key in the OpenAI dashboard
 and set `VITE_CHATKIT_API_DOMAIN_KEY` when deploying.
 
 ## Customize
