@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import os
 from typing import Any, AsyncIterator
 
 from agents import Runner
@@ -14,7 +16,20 @@ from agents import Agent
 
 
 MAX_RECENT_ITEMS = 30
-MODEL = "gpt-4.1-mini"
+DEPRECATED_MODEL = "gpt-4.1-mini"
+MODEL = os.environ.get("CHATKIT_MODEL", DEPRECATED_MODEL)
+if not MODEL or "/" in MODEL or any(char.isspace() for char in MODEL):
+    raise ValueError(
+        "Set CHATKIT_MODEL to a nonempty OpenAI model ID without whitespace "
+        "or a provider prefix."
+    )
+if MODEL in (DEPRECATED_MODEL, f"{DEPRECATED_MODEL}-2025-04-14"):
+    logging.getLogger(__name__).warning(
+        "%s is scheduled to shut down on January 14, 2027. "
+        "Set CHATKIT_MODEL to a model your project can use and test a conversation. "
+        "See https://developers.openai.com/api/docs/deprecations",
+        MODEL,
+    )
 
 
 assistant_agent = Agent[AgentContext[dict[str, Any]]](
