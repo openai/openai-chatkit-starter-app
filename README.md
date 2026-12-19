@@ -2,7 +2,7 @@
 
 This repository contains two starter apps as reference implementations of minimal ChatKit integrations.
 
-You can run the following examples:
+Choose a starter:
 
-- [**ChatKit**](chatkit) - example of a self-hosted ChatKit integration.
-- [**Managed ChatKit**](managed-chatkit) – example of a managed ChatKit integration with hosted workflows.
+- [**ChatKit**](chatkit) - self-hosted starter for new ChatKit integrations.
+- [**Managed ChatKit**](managed-chatkit) – reference for the retired Agent Builder hosted-workflow integration.

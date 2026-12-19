@@ -1,9 +1,14 @@
 # Managed ChatKit starter
 
-Vite + React UI that talks to a FastAPI session backend for creating ChatKit
-workflow sessions.
+This example shows how a Vite + React UI used a FastAPI backend to create
+ChatKit sessions for hosted Agent Builder workflows.
 
-## Quick start
+> [!IMPORTANT]
+> Agent Builder shut down on November 30, 2026. For new projects, use the
+> [self-hosted ChatKit starter](../chatkit/README.md). To move an existing
+> workflow, follow the [Agent Builder migration guide](https://developers.openai.com/api/docs/guides/agent-builder/migrate-from-agent-builder).
+
+## Local development
 
 ```bash
 npm install           # installs root deps (concurrently)
@@ -25,9 +30,8 @@ What happens:
 - (optional) `CHATKIT_API_BASE` or `VITE_CHATKIT_API_BASE` (defaults to `https://api.openai.com`)
 - (optional) `VITE_API_URL` (override the dev proxy target for `/api`)
 
-Set the env vars in your shell (or process manager) before running. Use a
-workflow id from Agent Builder (starts with `wf_...`) and an API key from the
-same project and organization.
+In the original hosted setup, the workflow ID (`wf_...`) and API key belonged
+to the same project and organization.
 
 ## Customize
 
