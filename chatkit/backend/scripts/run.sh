@@ -19,15 +19,22 @@ source .venv/bin/activate
 echo "Installing backend deps (editable) ..."
 pip install -e . >/dev/null
 
-# Load env vars from the repo's .env.local (if present) so OPENAI_API_KEY
-# does not need to be exported manually.
+# Source chatkit/.env.local only when the shell does not supply the API key.
 ENV_FILE="$PROJECT_ROOT/../.env.local"
 if [ -z "${OPENAI_API_KEY:-}" ] && [ -f "$ENV_FILE" ]; then
   echo "Sourcing OPENAI_API_KEY from $ENV_FILE"
+  # An exported model takes precedence, even if it's empty.
+  shell_model_set="${CHATKIT_MODEL+x}"
+  shell_model="${CHATKIT_MODEL-}"
   # shellcheck disable=SC1090
   set -a
   . "$ENV_FILE"
   set +a
+  if [ -n "$shell_model_set" ]; then
+    export CHATKIT_MODEL="$shell_model"
+  fi
+elif [ -f "$ENV_FILE" ] && [ -z "${CHATKIT_MODEL+x}" ]; then
+  echo "OPENAI_API_KEY is set, so the backend skips .env.local. Export CHATKIT_MODEL to choose a model." >&2
 fi
 
 if [ -z "${OPENAI_API_KEY:-}" ]; then
