@@ -22,7 +22,7 @@ const prompts = [
   {
     icon: CodeXml,
     label: "Code",
-    text: "Show me how to build a small interactive clock in JavaScript.",
+    text: "Show me how to build a small interactive clock with TypeScript 7 and ES modules.",
   },
   {
     icon: Telescope,

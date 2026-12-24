@@ -57,7 +57,7 @@ CI runs the following checks on pull requests and pushes to `main`. Both test su
 
 ### Frontend
 
-Write frontend and Node code in TypeScript using ES modules. Biome checks formatting and lint rules. Vitest exercises the React integration with a stand-in for the ChatKit web component. The build runs the TypeScript checker before Vite.
+Use TypeScript 7 and ES modules for frontend and Node code. CI checks source file extensions, and Biome flags CommonJS syntax. Vitest exercises the React integration with a stand-in for the ChatKit web component. The build type-checks the app, tests, and Vite config before bundling.
 
 ```sh
 npm ci
