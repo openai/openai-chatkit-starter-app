@@ -26,7 +26,13 @@ class TestChatKit extends HTMLElement {
 }
 
 customElements.define("openai-chatkit", TestChatKit);
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+});
 
 function setup() {
   const user = userEvent.setup();
@@ -37,6 +43,47 @@ function setup() {
   const send = screen.getByRole("button", { name: "Send message" });
   return { user, chat, message, send };
 }
+
+it("uses the system theme and keeps the composer usable when storage is blocked", async () => {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  vi.spyOn(media, "matches", "get").mockReturnValue(true);
+  vi.spyOn(window, "matchMedia").mockReturnValue(media);
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("Storage blocked", "SecurityError");
+  });
+
+  const { user, message } = setup();
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  await user.keyboard("Hello");
+  expect(message).toHaveProperty("value", "Hello");
+  await user.click(screen.getByRole("button", { name: "Use light theme" }));
+  expect(document.documentElement.dataset.theme).toBe("light");
+});
+
+it("keeps the new theme in memory when the storage quota is full", async ({
+  onTestFinished,
+}) => {
+  const onError = vi.fn();
+  window.addEventListener("error", onError);
+  onTestFinished(() => window.removeEventListener("error", onError));
+  const setItem = vi.fn(() => {
+    throw new DOMException("Storage full", "QuotaExceededError");
+  });
+  vi.stubGlobal("localStorage", { getItem: () => "light", setItem });
+  const { user } = setup();
+  await user.click(screen.getByRole("button", { name: "Use dark theme" }));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(setItem).toHaveBeenCalledWith("chatkit-theme", "dark");
+  expect(onError).not.toHaveBeenCalled();
+});
+
+it("restores a saved theme and persists the next choice", async () => {
+  localStorage.setItem("chatkit-theme", "dark");
+  const { user } = setup();
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  await user.click(screen.getByRole("button", { name: "Use light theme" }));
+  expect(localStorage.getItem("chatkit-theme")).toBe("light");
+});
 
 it.each(["Enter", "Send button"])(
   "keeps typing focus across %s and New chat",
