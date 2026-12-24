@@ -5,8 +5,12 @@ import { CHATKIT_API_DOMAIN_KEY, CHATKIT_API_URL } from "../lib/config";
 import { Welcome } from "./Welcome";
 
 function initialTheme(): ColorScheme {
-  const choice = localStorage.getItem("chatkit-theme");
-  if (choice === "light" || choice === "dark") return choice;
+  try {
+    const choice = localStorage.getItem("chatkit-theme");
+    if (choice === "light" || choice === "dark") return choice;
+  } catch {
+    // Sandboxed frames can deny access to localStorage itself.
+  }
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
@@ -78,7 +82,11 @@ export function ChatKitPanel() {
   function toggleTheme() {
     const next = isDark ? "light" : "dark";
     setTheme(next);
-    localStorage.setItem("chatkit-theme", next);
+    try {
+      localStorage.setItem("chatkit-theme", next);
+    } catch {
+      // Keep the selection in React state when storage is blocked or full.
+    }
   }
 
   return (
