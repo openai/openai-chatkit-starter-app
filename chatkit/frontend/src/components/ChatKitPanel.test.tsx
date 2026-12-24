@@ -112,6 +112,32 @@ it.each(["Enter", "Send button"])(
   },
 );
 
+it.each([
+  { text: "中文", isComposing: true, keyCode: 13 },
+  { text: "日本語", isComposing: false, keyCode: 229 },
+])(
+  "lets the IME confirm $text before Enter sends",
+  async ({ text, ...key }) => {
+    const { user, chat, message } = setup();
+    fireEvent(chat, new CustomEvent("chatkit.ready"));
+    fireEvent.compositionStart(message);
+    fireEvent.input(message, { target: { value: text } });
+    if (!key.isComposing) fireEvent.compositionEnd(message, { data: text });
+    const allowed = fireEvent.keyDown(message, { key: "Enter", ...key });
+    if (key.isComposing) fireEvent.compositionEnd(message, { data: text });
+
+    expect(chat.sendUserMessage).not.toHaveBeenCalled();
+    expect(allowed).toBe(true);
+    expect(document.activeElement).toBe(message);
+    expect(message).toHaveProperty("value", text);
+    await user.keyboard("{Enter}");
+    expect(chat.sendUserMessage).toHaveBeenCalledExactlyOnceWith({
+      text,
+      newThread: true,
+    });
+  },
+);
+
 it("leaves focus on another control while a thread opens", async () => {
   const { user, chat } = setup();
   fireEvent(chat, new CustomEvent("chatkit.ready"));

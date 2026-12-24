@@ -94,10 +94,12 @@ export function Welcome({ hidden, unavailable, ready, onSend }: WelcomeProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
+            // Safari can fire compositionend before the IME's Enter keydown (229).
             if (
               event.key === "Enter" &&
               !event.shiftKey &&
-              !event.nativeEvent.isComposing
+              !event.nativeEvent.isComposing &&
+              event.nativeEvent.keyCode !== 229
             ) {
               event.preventDefault();
               void send();
