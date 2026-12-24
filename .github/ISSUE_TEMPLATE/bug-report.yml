@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible problem in the self-hosted ChatKit starter.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please try the [current starter](https://github.com/openai/openai-chatkit-starter-app#quick-start) first. If your app uses a workflow ID or `/api/create-session`, see the [migration guide](https://github.com/openai/openai-chatkit-starter-app/blob/main/managed-chatkit/README.md).
+
+        **This report is public.** Remove keys, client secrets, cookie values, private messages, and identifying data. Do not attach raw network captures or heap snapshots.
+  - type: input
+    id: revision
+    attributes:
+      label: Starter revision
+      description: Provide the commit from `git rev-parse --short HEAD` or the date you downloaded the starter.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include browser and OS versions, local or deployed setup, and any relevant proxy or runtime versions.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does the problem first appear?
+      options:
+        - Installation or startup
+        - Page load
+        - Welcome message field
+        - Composer inside a conversation
+        - Reply or widget
+        - History or session
+        - Other or unknown
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use harmless example text. For typing issues, include the input method and keys you pressed.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include how often this happens and whether it also happens in an unmodified starter.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Include only the first failing operation, path without query parameters, HTTP status, or short error. Omit credentials, cookies, and private data.
