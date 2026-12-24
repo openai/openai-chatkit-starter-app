@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import ValidationError
 
+from .memory_store import ThreadNotFoundError
 from .server import StarterChatServer
 
 app = FastAPI(title="ChatKit Starter API")
@@ -27,12 +28,13 @@ async def stream_events(result: StreamingResult) -> AsyncIterator[bytes]:
     try:
         async for event in result:
             yield event
-    except NotFoundError:
+    except ThreadNotFoundError:
         error = ErrorEvent(
+            allow_retry=False,
             message=(
                 "This conversation is no longer available. "
                 "Check that this site can save cookies, then start a new chat."
-            )
+            ),
         )
         yield f"data: {error.model_dump_json()}\n\n".encode()
 

@@ -3,9 +3,11 @@
 import json
 import os
 from datetime import datetime
-from unittest import TestCase
+from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import patch
 
+from chatkit.server import StreamingResult
+from chatkit.store import NotFoundError
 from chatkit.types import (
     AssistantMessageContent,
     AssistantMessageItem,
@@ -13,7 +15,7 @@ from chatkit.types import (
 )
 from fastapi.testclient import TestClient
 
-from app.main import app, sessions
+from app.main import app, sessions, stream_events
 from app.server import configured_model
 
 
@@ -81,8 +83,9 @@ class ChatKitTests(TestCase):
         thread_id = send(self.client, "Private message")[0]["thread"]["id"]
         self.client.cookies.clear()
         # The SDK logs a missing thread before passing the error to the app.
-        with self.assertLogs("chatkit", level="ERROR"):
+        with self.assertLogs("chatkit", level="ERROR") as logs:
             events = send(self.client, "Hello again", thread_id)
+        self.assertNotIn(thread_id, "\n".join(logs.output))
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["type"], "error")
         self.assertFalse(events[0]["allow_retry"])
@@ -95,6 +98,23 @@ class ChatKitTests(TestCase):
         listing = {"type": "threads.list", "params": {}}
         threads = self.client.post("/chatkit", json=listing).json()["data"]
         self.assertEqual([thread["id"] for thread in threads], [fresh_id])
+
+    @patch.dict(os.environ, OPENAI_API_KEY="test")
+    @patch("app.server.stream_agent_response", reply)
+    @patch("app.server.Runner.run_streamed")
+    def test_foreign_thread_does_not_disrupt_an_existing_session(self, run):
+        private_id = send(self.client, "Private")[0]["thread"]["id"]
+        with TestClient(app) as other:
+            own_id = send(other, "Separate")[0]["thread"]["id"]
+            with self.assertLogs("chatkit", level="ERROR"):
+                events = send(other, "Wrong session", private_id)
+            self.assertEqual([e["type"] for e in events], ["error"])
+            self.assertNotIn(private_id, events[0]["message"])
+            send(other, "Continue", own_id)
+            self.assertEqual(run.call_count, 3)
+            listing = {"type": "threads.list", "params": {}}
+            threads = other.post("/chatkit", json=listing).json()["data"]
+            self.assertEqual([thread["id"] for thread in threads], [own_id])
 
     @patch.dict(os.environ, OPENAI_API_KEY="test")
     @patch("app.server.stream_agent_response", reply)
@@ -136,3 +156,15 @@ class ChatKitTests(TestCase):
 
     def test_invalid_request(self):
         self.assertEqual(self.client.post("/chatkit", json={}).status_code, 400)
+
+
+class StreamTests(IsolatedAsyncioTestCase):
+    async def test_unrelated_store_errors_are_not_reported_as_lost_sessions(self):
+        async def missing_item():
+            yield b"data: first event\n\n"
+            raise NotFoundError("Missing item")
+
+        stream = stream_events(StreamingResult(missing_item()))
+        self.assertEqual(await anext(stream), b"data: first event\n\n")
+        with self.assertRaisesRegex(NotFoundError, "Missing item"):
+            await anext(stream)

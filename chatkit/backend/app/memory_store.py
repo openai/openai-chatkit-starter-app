@@ -11,6 +11,10 @@ from chatkit.store import NotFoundError, Store
 from chatkit.types import Attachment, Page, ThreadItem, ThreadMetadata
 
 
+class ThreadNotFoundError(NotFoundError):
+    """The current session has no access to this conversation."""
+
+
 class MemoryStore(Store[dict]):
     def __init__(self) -> None:
         self.threads: dict[str, ThreadMetadata] = {}
@@ -18,7 +22,7 @@ class MemoryStore(Store[dict]):
 
     async def load_thread(self, thread_id: str, context: dict) -> ThreadMetadata:
         if thread_id not in self.threads:
-            raise NotFoundError(f"Thread {thread_id} not found")
+            raise ThreadNotFoundError("Conversation not found")
         return self.threads[thread_id]
 
     async def save_thread(self, thread: ThreadMetadata, context: dict) -> None:
