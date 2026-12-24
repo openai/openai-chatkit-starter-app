@@ -21,7 +21,19 @@ Put these values in `.env.local` or export them before starting the app. Shell v
 
 Vite exposes `VITE_*` values to the browser. Never prefix a secret with `VITE_`.
 
-The launcher uses `uv run --locked` to create or update `backend/.venv` from `backend/uv.lock`. To change the backend port and the proxy together, run `CHATKIT_PORT=8010 npm run dev`. To run the UI against a separately started backend, use `CHATKIT_API_BASE=http://127.0.0.1:8010 npm run frontend`. Set these launcher overrides in the shell.
+### Start the development servers
+
+`npm run dev` starts both servers. `npm run backend` starts just FastAPI with auto-reload. Both commands use `uv run --locked` to create or update `backend/.venv` from `backend/uv.lock`.
+
+Set `CHATKIT_PORT` in your shell so FastAPI and the Vite proxy use the same port. The default is `8000`. To use port `8010`, run these commands one line at a time in the same terminal.
+
+| Shell          | Set the port                 | Start both servers |
+| -------------- | ---------------------------- | ------------------ |
+| PowerShell     | `$env:CHATKIT_PORT = "8010"` | `npm.cmd run dev`  |
+| Command Prompt | `set "CHATKIT_PORT=8010"`    | `npm run dev`      |
+| Bash or Zsh    | `export CHATKIT_PORT=8010`   | `npm run dev`      |
+
+To connect the UI to a separately running backend, set `CHATKIT_API_BASE` in your shell to its URL (for example, `http://127.0.0.1:8010`) and run `npm run frontend`. Both launcher overrides are shell settings. Changes to these variables in `.env.local` won't reconfigure the proxy.
 
 ## Choose a model
 
@@ -31,7 +43,7 @@ The starter uses one model for the whole conversation. Leave `CHATKIT_MODEL` uns
 - [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) (`gpt-6.2-sol`) is the recommended starting point for general chat, writing, and everyday coding.
 - [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) (`gpt-6.3-astra`) is suited to complex coding, design, and research tasks.
 
-To try Sol for one run, start the app with the following command.
+To try Sol, set `CHATKIT_MODEL` in your shell as shown for `CHATKIT_PORT` above. In Bash or Zsh you can also set it for a single run.
 
 ```sh
 CHATKIT_MODEL=gpt-6.2-sol npm run dev
@@ -53,7 +65,7 @@ Test a new conversation with “Remember that my color is blue.” Then ask “W
 
 ## Local checks
 
-CI runs the following checks on pull requests and pushes to `main`. Both test suites run without an API key.
+CI runs the following checks on pull requests and pushes to `main`. All tests run without an API key.
 
 ### Frontend
 
@@ -68,6 +80,10 @@ npm run build
 ```
 
 Use `npm run format` to apply formatting or `npm run typecheck` to check types without building.
+
+### Startup
+
+After `npm ci`, run `npm run test:startup` with both servers stopped and `CHATKIT_API_BASE` unset. This starts `npm run dev`, checks the page and API, requests an empty thread list through Vite, and stops both servers. CI runs this check on Windows and Linux with `CHATKIT_PORT` set to `8010`.
 
 ### Backend
 

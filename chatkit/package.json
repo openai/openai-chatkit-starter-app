@@ -12,10 +12,11 @@
   "scripts": {
     "dev": "concurrently --kill-others --names backend,frontend \"npm run backend\" \"npm run frontend\"",
     "frontend": "npm run dev --workspace frontend",
-    "backend": "./backend/scripts/run.sh",
+    "backend": "uv run --locked --directory backend python -m app.dev",
     "build": "npm run build --workspace frontend",
     "typecheck": "npm run typecheck --workspace frontend",
     "test": "npm run test --workspace frontend",
+    "test:startup": "concurrently --kill-others --names dev,probe --success command-probe \"npm run dev\" \"node --experimental-strip-types frontend/tests/startup.ts\"",
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format ."
