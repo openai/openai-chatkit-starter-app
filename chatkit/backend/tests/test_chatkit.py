@@ -77,6 +77,28 @@ class ChatKitTests(TestCase):
     @patch.dict(os.environ, OPENAI_API_KEY="test")
     @patch("app.server.stream_agent_response", reply)
     @patch("app.server.Runner.run_streamed")
+    def test_lost_session_during_followup(self, run):
+        thread_id = send(self.client, "Private message")[0]["thread"]["id"]
+        self.client.cookies.clear()
+        # The SDK logs a missing thread before passing the error to the app.
+        with self.assertLogs("chatkit", level="ERROR"):
+            events = send(self.client, "Hello again", thread_id)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["type"], "error")
+        self.assertFalse(events[0]["allow_retry"])
+        self.assertIn("new chat", events[0]["message"])
+        self.assertNotIn(thread_id, events[0]["message"])
+        run.assert_called_once()
+
+        fresh_id = send(self.client, "New chat")[0]["thread"]["id"]
+        self.assertNotEqual(fresh_id, thread_id)
+        listing = {"type": "threads.list", "params": {}}
+        threads = self.client.post("/chatkit", json=listing).json()["data"]
+        self.assertEqual([thread["id"] for thread in threads], [fresh_id])
+
+    @patch.dict(os.environ, OPENAI_API_KEY="test")
+    @patch("app.server.stream_agent_response", reply)
+    @patch("app.server.Runner.run_streamed")
     def test_conversation(self, run):
         events = send(self.client, "Remember blue")
         thread_id = events[0]["thread"]["id"]

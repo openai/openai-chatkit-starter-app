@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from secrets import token_urlsafe
 
 from chatkit.server import StreamingResult
 from chatkit.store import NotFoundError
+from chatkit.types import ErrorEvent
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import ValidationError
@@ -18,6 +20,21 @@ app = FastAPI(title="ChatKit Starter API")
 # authenticate the user and scope every storage operation to that identity.
 SESSION_COOKIE = "chatkit_session"
 sessions: dict[str, StarterChatServer] = {}
+
+
+async def stream_events(result: StreamingResult) -> AsyncIterator[bytes]:
+    # ChatKit loads an existing thread lazily, after HTTP headers have been sent.
+    try:
+        async for event in result:
+            yield event
+    except NotFoundError:
+        error = ErrorEvent(
+            message=(
+                "This conversation is no longer available. "
+                "Check that this site can save cookies, then start a new chat."
+            )
+        )
+        yield f"data: {error.model_dump_json()}\n\n".encode()
 
 
 @app.post("/chatkit")
@@ -37,7 +54,9 @@ async def chatkit_endpoint(request: Request) -> Response:
 
     response: Response
     if isinstance(result, StreamingResult):
-        response = StreamingResponse(result, media_type="text/event-stream")
+        response = StreamingResponse(
+            stream_events(result), media_type="text/event-stream"
+        )
     else:
         response = Response(content=result.json, media_type="application/json")
 
