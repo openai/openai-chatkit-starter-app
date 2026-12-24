@@ -61,3 +61,37 @@ jobs:
       - run: npm test
       - name: Type-check and build
         run: npm run build
+
+  startup:
+    name: Start the app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: chatkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: chatkit/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.15"
+          enable-cache: true
+          cache-dependency-glob: chatkit/backend/uv.lock
+      - run: npm ci
+      - name: Set up the example environment on Windows
+        if: runner.os == 'Windows'
+        run: Copy-Item .env.example .env.local
+      - run: npm run test:startup
+        env:
+          CHATKIT_PORT: "8010"

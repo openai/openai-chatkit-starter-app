@@ -6,15 +6,16 @@ Run [ChatKit](https://developers.openai.com/api/docs/guides/chatkit) with a Reac
 
 ## Quick start
 
-Install Node.js 26 LTS with npm, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Bash. uv manages the Python environment and downloads a compatible Python interpreter (3.11+) if needed. Run these commands from the repository root.
+Install Node.js 26 LTS with npm and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv manages the Python environment and downloads a compatible Python interpreter (3.11+) if needed.
+
+From the repository root, run these commands in PowerShell, Windows Command Prompt, or a macOS or Linux terminal. If PowerShell blocks `npm.ps1`, use `npm.cmd` for the npm commands below.
 
 ```sh
 cd chatkit
 npm ci
-cp -n .env.example .env.local
 ```
 
-Set `OPENAI_API_KEY` in `chatkit/.env.local` or export it in your shell. Keep the key on the server. Then run the following from `chatkit/`.
+If `.env.local` doesn't exist yet, copy `.env.example` to `.env.local` in the `chatkit/` directory. Set `OPENAI_API_KEY` there or in your shell. Keep the key on the server. Then start both servers from `chatkit/`.
 
 ```sh
 npm run dev

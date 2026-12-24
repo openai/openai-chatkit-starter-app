@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const port = process.env.CHATKIT_PORT ?? "8000";
+const port = process.env.CHATKIT_PORT || "8000";
 
 export default defineConfig({
   envDir: fileURLToPath(new URL("..", import.meta.url)),
