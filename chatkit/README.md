@@ -12,16 +12,16 @@ Follow the [quick start](../README.md#quick-start) to run the app. Run the comma
 
 Put these values in `.env.local` or export them before starting the app. Shell variables take precedence. Restart both processes after changing settings.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `OPENAI_API_KEY` | Required for replies | Server-side [OpenAI API key](https://platform.openai.com/api-keys). |
-| `CHATKIT_MODEL` | `gpt-6-luna` | Server-side model ID. |
-| `VITE_CHATKIT_API_URL` | `/chatkit` | Browser endpoint. Keep it on the same origin to use the session cookie. |
+| Variable                      | Default                   | Purpose                                                                                                                                              |
+| ----------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`              | Required for replies      | Server-side [OpenAI API key](https://platform.openai.com/api-keys).                                                                                  |
+| `CHATKIT_MODEL`               | `gpt-6-luna`              | Server-side model ID.                                                                                                                                |
+| `VITE_CHATKIT_API_URL`        | `/chatkit`                | Browser endpoint. Keep it on the same origin to use the session cookie.                                                                              |
 | `VITE_CHATKIT_API_DOMAIN_KEY` | `domain_pk_localhost_dev` | Public development key. [Register your frontend domain](https://platform.openai.com/settings/organization/security/domain-allowlist) for deployment. |
 
 Vite exposes `VITE_*` values to the browser. Never prefix a secret with `VITE_`.
 
-The launcher creates `backend/.venv` on first use. To change the backend port and the proxy together, run `CHATKIT_PORT=8010 npm run dev`. To run the UI against a separately started backend, use `CHATKIT_API_BASE=http://127.0.0.1:8010 npm run frontend`. Set these launcher overrides in the shell.
+The launcher uses `uv run --locked` to create or update `backend/.venv` from `backend/uv.lock`. To change the backend port and the proxy together, run `CHATKIT_PORT=8010 npm run dev`. To run the UI against a separately started backend, use `CHATKIT_API_BASE=http://127.0.0.1:8010 npm run frontend`. Set these launcher overrides in the shell.
 
 ## Choose a model
 
@@ -45,16 +45,33 @@ Test a new conversation with “Remember that my color is blue.” Then ask “W
 
 ## Local checks
 
+CI runs the following checks on pull requests and pushes to `main`. Both test suites run without an API key.
+
+### Frontend
+
+Write frontend and Node code in TypeScript using ES modules. Biome checks formatting and lint rules. Vitest exercises the React integration with a stand-in for the ChatKit web component. The build runs the TypeScript checker before Vite.
+
 ```sh
+npm ci
+npm run format:check
 npm run lint
+npm test
 npm run build
-cd backend
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[dev]'
-.venv/bin/python -m ruff check app tests
-.venv/bin/python -m ruff format --check app tests
-.venv/bin/python -m mypy app
-.venv/bin/python -m unittest discover -s tests -v
 ```
 
-The tests use simulated replies and require no API key.
+Use `npm run format` to apply formatting or `npm run typecheck` to check types without building.
+
+### Backend
+
+Run Ruff, ty, and the Python tests in the locked uv environment.
+
+```sh
+cd backend
+uv sync --locked
+uv run --locked ruff format --check app tests
+uv run --locked ruff check app tests
+uv run --locked ty check app tests
+uv run --locked python -m unittest discover -s tests -v
+```
+
+Use `uv run --locked ruff format app tests` to apply formatting. When changing dependencies, run `uv add` or `uv add --dev` from `backend/` and commit both `pyproject.toml` and `uv.lock`.

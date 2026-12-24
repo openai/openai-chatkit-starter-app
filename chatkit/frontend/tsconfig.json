@@ -4,6 +4,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "allowJs": false,
     "types": ["node", "vite/client"],
     "strict": true,
     "noEmit": true,

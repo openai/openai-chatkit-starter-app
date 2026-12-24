@@ -37,7 +37,6 @@ body {
 #root {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100vh;
   height: 100dvh;
 }
 
@@ -84,14 +83,9 @@ button:disabled {
 :root[data-theme="dark"] .brand img {
   filter: brightness(1.55);
 }
-button:enabled:hover,
+button:where(:enabled):hover,
 button[aria-pressed="true"] {
   background: var(--hover);
-}
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
 }
 button svg {
   width: 18px;
@@ -142,7 +136,7 @@ main {
 h1 {
   margin: 0 0 32px;
   font:
-    430 clamp(32px, 5vw, 54px)/1.1 "Newsreader Variable",
+    430 clamp(32px, 5vw, 54px) / 1.1 "Newsreader Variable",
     serif;
   letter-spacing: -0.05em;
   text-wrap: balance;
@@ -225,7 +219,7 @@ button[type="submit"] svg {
   font-weight: 450;
 }
 
-.prompts svg {
+.prompts button svg {
   color: var(--blue);
   width: 16px;
 }
@@ -246,6 +240,11 @@ footer {
 
 footer a {
   text-decoration: none;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
 }
 footer a:hover {
   color: var(--text);

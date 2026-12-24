@@ -17,16 +17,17 @@ jobs:
         working-directory: chatkit/backend
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.14.0"
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: chatkit/backend/pyproject.toml
-      - run: python -m pip install ".[dev]"
-      - run: python -m ruff check app tests
-      - run: python -m ruff format --check app tests
-      - run: python -m mypy app
-      - run: python -m unittest discover -s tests -v
+          enable-cache: true
+          cache-dependency-glob: chatkit/backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run --locked ruff format --check app tests
+      - run: uv run --locked ruff check app tests
+      - run: uv run --locked ty check app tests
+      - run: uv run --locked python -m unittest discover -s tests -v
 
   node:
     name: Node checks (chatkit/frontend)
@@ -41,6 +42,16 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: chatkit/package-lock.json
+      - name: Require TypeScript and ESM source files
+        working-directory: .
+        run: |
+          if git ls-files -- '*.js' '*.jsx' '*.mjs' '*.cjs' '*.cts' | grep .; then
+            echo "::error::Use TypeScript ESM (.ts, .tsx, or .mts) for source files and tooling."
+            exit 1
+          fi
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint
-      - run: npm run build
+      - run: npm test
+      - name: Type-check and build
+        run: npm run build

@@ -6,7 +6,7 @@ Run [ChatKit](https://developers.openai.com/api/docs/guides/chatkit) with a Reac
 
 ## Quick start
 
-You'll need Node.js 22.13+ with npm 10+, Python 3.11+ with `venv` and `pip`, and Bash. Run these commands from the repository root.
+Install Node.js 24 LTS with npm, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Bash. uv manages the Python environment and downloads a compatible Python interpreter (3.11+) if needed. Run these commands from the repository root.
 
 ```sh
 cd chatkit
@@ -22,7 +22,7 @@ npm run dev
 
 Open [127.0.0.1:3000](http://127.0.0.1:3000). Choose a prompt to edit it or type your own message. Sending messages requires [model access](https://developers.openai.com/api/docs/models/gpt-6-luna) and incurs API charges.
 
-The starter uses a temporary store per browser session. Restarting the server clears all chats. Before exposing it to other users, add authentication, access controls, and durable storage. See [configuration and deployment](chatkit/README.md).
+The starter uses a temporary store per browser session. Restarting the server clears all chats. Before exposing it to other users, add authentication, access controls, and durable storage. See [configuration, local checks, and deployment](chatkit/README.md).
 
 ## Coming from Managed ChatKit?
 

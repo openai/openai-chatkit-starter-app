@@ -1,7 +1,10 @@
 {
   "name": "chatkit-starter",
   "private": true,
-  "workspaces": ["frontend"],
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
   "engines": {
     "node": ">=22.13",
     "npm": ">=10"
@@ -11,9 +14,14 @@
     "frontend": "npm run dev --workspace frontend",
     "backend": "./backend/scripts/run.sh",
     "build": "npm run build --workspace frontend",
-    "lint": "npm run lint --workspace frontend"
+    "typecheck": "npm run typecheck --workspace frontend",
+    "test": "npm run test --workspace frontend",
+    "lint": "biome lint --error-on-warnings .",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "concurrently": "^10.1.0"
   }
 }
