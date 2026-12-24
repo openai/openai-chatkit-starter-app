@@ -1,12 +1,19 @@
 {
-  "name": "chatkit",
+  "name": "chatkit-starter",
   "private": true,
+  "workspaces": ["frontend"],
+  "engines": {
+    "node": ">=22.13",
+    "npm": ">=10"
+  },
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names backend,frontend \"npm run backend\" \"npm run frontend\"",
-    "frontend": "npm --prefix frontend install && npm --prefix frontend run dev",
-    "backend": "./backend/scripts/run.sh"
+    "dev": "concurrently --kill-others --names backend,frontend \"npm run backend\" \"npm run frontend\"",
+    "frontend": "npm run dev --workspace frontend",
+    "backend": "./backend/scripts/run.sh",
+    "build": "npm run build --workspace frontend",
+    "lint": "npm run lint --workspace frontend"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^10.1.0"
   }
 }

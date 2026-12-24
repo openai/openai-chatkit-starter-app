@@ -2,10 +2,24 @@ import { ChatKitPanel } from "./components/ChatKitPanel";
 
 export default function App() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-end bg-slate-100 dark:bg-slate-950">
-      <div className="mx-auto w-full max-w-5xl">
-        <ChatKitPanel />
-      </div>
-    </main>
+    <>
+      <ChatKitPanel />
+      <footer>
+        <a
+          href="https://developers.openai.com/api/docs/guides/chatkit"
+          target="_blank"
+          rel="noreferrer"
+        >
+          ChatKit docs ↗
+        </a>
+        <a
+          href="https://github.com/openai/openai-chatkit-starter-app"
+          target="_blank"
+          rel="noreferrer"
+        >
+          View source ↗
+        </a>
+      </footer>
+    </>
   );
 }

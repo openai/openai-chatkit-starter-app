@@ -2,87 +2,45 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   python:
-    name: Python checks (${{ matrix.project }})
+    name: Python checks (chatkit/backend)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        project:
-          - chatkit/backend
-          - managed-chatkit/backend
+    defaults:
+      run:
+        working-directory: chatkit/backend
     steps:
-      - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-
-      - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.13"
-
-      - name: Install dependencies (${{ matrix.project }})
-        working-directory: ${{ matrix.project }}
-        env:
-          PIP_DISABLE_PIP_VERSION_CHECK: "1"
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install ".[dev]"
-          python -m pip install mypy
-
-      - name: Syntax check (${{ matrix.project }})
-        working-directory: ${{ matrix.project }}
-        run: python -m compileall app
-
-      - name: Ruff lint (${{ matrix.project }})
-        working-directory: ${{ matrix.project }}
-        run: python -m ruff check app
-
-      - name: Ruff format check (${{ matrix.project }})
-        working-directory: ${{ matrix.project }}
-        run: |
-          python -m ruff format --check app || {
-            echo "::error ::Ruff format check failed. Run 'python -m ruff format app' locally to apply formatting.";
-            exit 1;
-          }
-
-      - name: mypy (${{ matrix.project }})
-        working-directory: ${{ matrix.project }}
-        run: python -m mypy app --ignore-missing-imports
+          cache: pip
+          cache-dependency-path: chatkit/backend/pyproject.toml
+      - run: python -m pip install ".[dev]"
+      - run: python -m ruff check app tests
+      - run: python -m ruff format --check app tests
+      - run: python -m mypy app
+      - run: python -m unittest discover -s tests -v
 
   node:
-    name: Node checks (${{ matrix.project }})
+    name: Node checks (chatkit/frontend)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        project:
-          - managed-chatkit/frontend
-          - chatkit/frontend
-
+    defaults:
+      run:
+        working-directory: chatkit
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 22
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
-          cache: "npm"
-
-      - name: Install dependencies
-        working-directory: ${{ matrix.project }}
-        run: npm ci
-
-      - name: Run ESLint
-        working-directory: ${{ matrix.project }}
-        run: npm run lint
-
-      - name: Run build
-        working-directory: ${{ matrix.project }}
-        run: npm run build
-  
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chatkit/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

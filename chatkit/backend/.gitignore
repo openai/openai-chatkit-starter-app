@@ -7,3 +7,6 @@ __pycache__/
 .pytest_cache/
 .coverage/
 *.log
+
+build/
+.mypy_cache/

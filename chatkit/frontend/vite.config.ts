@@ -1,19 +1,18 @@
-import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
 
-const backendTarget = process.env.CHATKIT_API_BASE ?? "http://127.0.0.1:8000";
+const port = process.env.CHATKIT_PORT ?? "8000";
 
 export default defineConfig({
-  // Allow env files to live one level above the frontend directory
-  envDir: path.resolve(__dirname, ".."),
+  envDir: fileURLToPath(new URL("..", import.meta.url)),
   plugins: [react()],
   server: {
+    host: "127.0.0.1",
     port: 3000,
-    host: "0.0.0.0",
     proxy: {
       "/chatkit": {
-        target: backendTarget,
+        target: process.env.CHATKIT_API_BASE ?? `http://127.0.0.1:${port}`,
         changeOrigin: true,
       },
     },
