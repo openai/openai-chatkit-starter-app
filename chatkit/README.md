@@ -25,13 +25,21 @@ The launcher uses `uv run --locked` to create or update `backend/.venv` from `ba
 
 ## Choose a model
 
-The default changed from `gpt-4.1-mini` to [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna). OpenAI [scheduled the old model and its dated snapshot for shutdown on January 14, 2027](https://developers.openai.com/api/docs/deprecations). Existing `CHATKIT_MODEL` overrides still take precedence.
+The starter uses one model for the whole conversation. Leave `CHATKIT_MODEL` unset for a low-cost demo, or choose a model based on [OpenAI’s model selection guide](https://developers.openai.com/api/docs/guides/model-selection).
 
-Choose a model with [access for your project](https://developers.openai.com/api/docs/guides/rate-limits#model-availability), streaming Responses API support, and support for any tools you've added. Compare [pricing](https://developers.openai.com/api/docs/pricing). Use the exact API model ID without whitespace or a provider prefix.
+- [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) (`gpt-6-luna`, default) works well for short, focused requests and frequent testing.
+- [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) (`gpt-6.2-sol`) is the recommended starting point for general chat, writing, and everyday coding.
+- [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) (`gpt-6.3-astra`) is suited to complex coding, design, and research tasks.
+
+To try Sol for one run, start the app with the following command.
 
 ```sh
-CHATKIT_MODEL=YOUR_MODEL_ID npm run dev
+CHATKIT_MODEL=gpt-6.2-sol npm run dev
 ```
+
+For a persistent choice, set `CHATKIT_MODEL` in `.env.local`. Use the exact API model ID without whitespace or a provider prefix. Check [project access](https://developers.openai.com/api/docs/guides/rate-limits#model-availability), [pricing](https://developers.openai.com/api/docs/pricing), streaming Responses API support, and compatibility with any tools you've added.
+
+If you previously set `gpt-4.1-mini` or its dated snapshot, remove that override to use Luna. OpenAI [lists Luna as the replacement and January 14, 2027 as the shutdown date](https://developers.openai.com/api/docs/deprecations).
 
 Test a new conversation with “Remember that my color is blue.” Then ask “Which color did I choose?” Check that both replies stream, that the second mentions blue, and that you can reopen the conversation from **History**. A failed request never switches to another model automatically.
 

@@ -14,7 +14,7 @@ from chatkit.types import (
 from fastapi.testclient import TestClient
 
 from app.main import app, sessions
-from app.server import DEFAULT_MODEL, configured_model
+from app.server import configured_model
 
 
 async def reply(context, result):
@@ -58,9 +58,11 @@ class ChatKitTests(TestCase):
 
     def test_model_selection(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(configured_model(), DEFAULT_MODEL)
-            os.environ["CHATKIT_MODEL"] = "my-model"
-            self.assertEqual(configured_model(), "my-model")
+            self.assertEqual(configured_model(), "gpt-6-luna")
+            for model in ["gpt-6.2-sol", "gpt-6.3-astra", "my-model"]:
+                with self.subTest(model=model):
+                    os.environ["CHATKIT_MODEL"] = model
+                    self.assertEqual(configured_model(), model)
             for invalid in ["", " ", "a b", "provider/model"]:
                 os.environ["CHATKIT_MODEL"] = invalid
                 with self.assertRaises(ValueError):
@@ -79,6 +81,8 @@ class ChatKitTests(TestCase):
         events = send(self.client, "Remember blue")
         thread_id = events[0]["thread"]["id"]
         send(self.client, "Which color?", thread_id)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0].model, configured_model())
         self.assertEqual(
             [item["role"] for item in run.call_args.args[1]],
             ["user", "assistant", "user"],
