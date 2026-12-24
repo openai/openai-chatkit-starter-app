@@ -57,6 +57,14 @@ export function ChatKitPanel() {
     onHistoryClose: () => setHistoryOpen(false),
   });
 
+  // The welcome input unmounts on the first send. Leave focus alone if the
+  // user already moved to another control while the thread was opening.
+  useEffect(() => {
+    if (inThread && document.activeElement === document.body) {
+      void chatkit.focusComposer();
+    }
+  }, [inThread, chatkit]);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
