@@ -4,36 +4,39 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
-from agents import Runner
+from agents import Agent, Runner
 from chatkit.agents import AgentContext, simple_to_agent_input, stream_agent_response
+from chatkit.errors import CustomStreamError
 from chatkit.server import ChatKitServer
 from chatkit.types import ThreadMetadata, ThreadStreamEvent, UserMessageItem
 
 from .memory_store import MemoryStore
-from agents import Agent
-
 
 MAX_RECENT_ITEMS = 30
-DEPRECATED_MODEL = "gpt-4.1-mini"
-MODEL = os.environ.get("CHATKIT_MODEL", DEPRECATED_MODEL)
-if not MODEL or "/" in MODEL or any(char.isspace() for char in MODEL):
-    raise ValueError(
-        "Set CHATKIT_MODEL to a nonempty OpenAI model ID without whitespace "
-        "or a provider prefix."
-    )
-if MODEL in (DEPRECATED_MODEL, f"{DEPRECATED_MODEL}-2025-04-14"):
-    logging.getLogger(__name__).warning(
-        "%s is scheduled to shut down on January 14, 2027. "
-        "Set CHATKIT_MODEL to a model your project can use and test a conversation. "
-        "See https://developers.openai.com/api/docs/deprecations",
-        MODEL,
-    )
+DEFAULT_MODEL = "gpt-6-luna"
+
+
+def configured_model() -> str:
+    model = os.environ.get("CHATKIT_MODEL", DEFAULT_MODEL)
+    if not model or "/" in model or any(char.isspace() for char in model):
+        raise ValueError(
+            "Set CHATKIT_MODEL to a nonempty OpenAI model ID without whitespace "
+            "or a provider prefix."
+        )
+    if model in {"gpt-4.1-mini", "gpt-4.1-mini-2025-04-14"}:
+        logging.getLogger(__name__).warning(
+            "%s is scheduled to shut down on January 14, 2027. "
+            "See https://developers.openai.com/api/docs/deprecations",
+            model,
+        )
+    return model
 
 
 assistant_agent = Agent[AgentContext[dict[str, Any]]](
-    model=MODEL,
+    model=configured_model(),
     name="Starter Assistant",
     instructions=(
         "You are a concise, helpful assistant. "
@@ -47,8 +50,7 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
     """Server implementation that keeps conversation state in memory."""
 
     def __init__(self) -> None:
-        self.store: MemoryStore = MemoryStore()
-        super().__init__(self.store)
+        super().__init__(MemoryStore())
 
     async def respond(
         self,
@@ -56,6 +58,16 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
         item: UserMessageItem | None,
         context: dict[str, Any],
     ) -> AsyncIterator[ThreadStreamEvent]:
+        if not os.getenv("OPENAI_API_KEY", "").strip():
+            raise CustomStreamError(
+                "Set OPENAI_API_KEY in chatkit/.env.local and restart the server."
+            )
+
+        if item and not thread.title:
+            # Make history searchable by eye without an extra model request.
+            text = " ".join(part.text for part in item.content)
+            thread.title = " ".join(text.split())[:64]
+
         items_page = await self.store.load_thread_items(
             thread.id,
             after=None,

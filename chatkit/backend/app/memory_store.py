@@ -1,6 +1,6 @@
 """
 Simple in-memory store compatible with the ChatKit Store interface.
-A production app would implement this using a persistant database.
+A production app would implement this using a persistent database.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from chatkit.types import Attachment, Page, ThreadItem, ThreadMetadata
 
 
 class MemoryStore(Store[dict]):
-    def __init__(self):
+    def __init__(self) -> None:
         self.threads: dict[str, ThreadMetadata] = {}
         self.items: dict[str, list[ThreadItem]] = defaultdict(list)
 
@@ -22,7 +22,8 @@ class MemoryStore(Store[dict]):
         return self.threads[thread_id]
 
     async def save_thread(self, thread: ThreadMetadata, context: dict) -> None:
-        self.threads[thread.id] = thread
+        # A new thread may include inline items. The SDK loads them separately.
+        self.threads[thread.id] = ThreadMetadata(**thread.model_dump(exclude={"items"}))
 
     async def load_threads(
         self, limit: int, after: str | None, order: str, context: dict

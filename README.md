@@ -1,8 +1,29 @@
-# OpenAI ChatKit Starter Templates
+# OpenAI ChatKit starter
 
-This repository contains two starter apps as reference implementations of minimal ChatKit integrations.
+Run [ChatKit](https://developers.openai.com/api/docs/guides/chatkit) with a React frontend and a Python agent on your own server. FastAPI streams replies from the OpenAI Responses API through the [Agents SDK](https://openai.github.io/openai-agents-python/). You can change the agent, model, and storage independently of the UI.
 
-You can run the following examples:
+![ChatKit welcome screen with a message field and four editable prompts](chatkit/docs/starter.png)
 
-- [**ChatKit**](chatkit) - example of a self-hosted ChatKit integration.
-- [**Managed ChatKit**](managed-chatkit) – example of a managed ChatKit integration with hosted workflows.
+## Quick start
+
+You'll need Node.js 22.13+ with npm 10+, Python 3.11+ with `venv` and `pip`, and Bash. Run these commands from the repository root.
+
+```sh
+cd chatkit
+npm ci
+cp -n .env.example .env.local
+```
+
+Set `OPENAI_API_KEY` in `chatkit/.env.local` or export it in your shell. Keep the key on the server. Then run the following from `chatkit/`.
+
+```sh
+npm run dev
+```
+
+Open [127.0.0.1:3000](http://127.0.0.1:3000). Choose a prompt to edit it or type your own message. Sending messages requires [model access](https://developers.openai.com/api/docs/models/gpt-6-luna) and incurs API charges.
+
+The starter uses a temporary store per browser session. Restarting the server clears all chats. Before exposing it to other users, add authentication, access controls, and durable storage. See [configuration and deployment](chatkit/README.md).
+
+## Coming from Managed ChatKit?
+
+Agent Builder shut down on November 30, 2026. [Migrate your workflow](managed-chatkit/README.md) to the self-hosted starter. The frontend connects directly to your server's `/chatkit` endpoint.
