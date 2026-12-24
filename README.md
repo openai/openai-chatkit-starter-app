@@ -25,6 +25,8 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000). Choose a prompt to edit it or type
 
 The starter uses a temporary store per browser session. Restarting the server clears all chats. Before exposing it to other users, add authentication, access controls, and durable storage. See [configuration, local checks, and deployment](chatkit/README.md).
 
+For a private network or a production build, see [deployment troubleshooting](chatkit/docs/deployment.md). For citations, downloads, or uploads, see [working with files](chatkit/docs/files.md).
+
 ## Coming from Managed ChatKit?
 
 Agent Builder shut down on November 30, 2026. [Migrate your workflow](managed-chatkit/README.md) to the self-hosted starter. The frontend connects directly to your server's `/chatkit` endpoint.

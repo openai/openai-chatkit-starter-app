@@ -57,6 +57,8 @@ Test a new conversation with “Remember that my color is blue.” Then ask “W
 
 ## Customize and deploy
 
+See [deployment troubleshooting](docs/deployment.md) for private networks, proxies, and missing history. See [working with files](docs/files.md) for citations, generated files, and an example download route.
+
 - Edit the example prompts in [Welcome.tsx](frontend/src/components/Welcome.tsx) and the ChatKit options in [ChatKitPanel.tsx](frontend/src/components/ChatKitPanel.tsx). File uploads require an attachment store and are off by default.
 - Change the instructions and tools in [server.py](backend/app/server.py). See [custom ChatKit integrations](https://developers.openai.com/api/docs/guides/custom-chatkit).
 - The demo creates an anonymous session using an HTTP-only cookie. Anyone with access to the endpoint can use your API quota. Authenticate requests, rate-limit usage, and authorize every read and write against the signed-in user before deployment.
