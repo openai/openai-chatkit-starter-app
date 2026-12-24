@@ -91,6 +91,7 @@ export function ChatKitPanel() {
         <nav aria-label="Chat controls">
           {inThread && !historyOpen && (
             <button
+              type="button"
               aria-label="New chat"
               onClick={() => void chatkit.setThreadId(null)}
             >
@@ -98,6 +99,7 @@ export function ChatKitPanel() {
             </button>
           )}
           <button
+            type="button"
             disabled={!ready}
             aria-pressed={historyOpen}
             onClick={() =>
@@ -107,6 +109,7 @@ export function ChatKitPanel() {
             <History /> History
           </button>
           <button
+            type="button"
             className="theme"
             aria-label={isDark ? "Use light theme" : "Use dark theme"}
             onClick={toggleTheme}
@@ -129,7 +132,7 @@ export function ChatKitPanel() {
         {status === "failed" && (
           <p role="alert">
             ChatKit couldn’t load. Check your connection and domain key, then{" "}
-            <a href="">reload</a>.
+            <a href={window.location.href}>reload</a>.
           </p>
         )}
         <ChatKit control={chatkit.control} className="chat" hidden={welcome} />

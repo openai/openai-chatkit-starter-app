@@ -9,4 +9,4 @@ __pycache__/
 *.log
 
 build/
-.mypy_cache/
+.ty/

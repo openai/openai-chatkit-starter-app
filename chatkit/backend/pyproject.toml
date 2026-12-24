@@ -11,10 +11,10 @@ dependencies = [
     "openai-chatkit>=1.6.6,<2",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "mypy>=2,<3",
     "ruff>=0.17,<0.18",
+    "ty>=1.5,<2",
 ]
 
 [build-system]

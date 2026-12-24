@@ -55,7 +55,7 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
     async def respond(
         self,
         thread: ThreadMetadata,
-        item: UserMessageItem | None,
+        input_user_message: UserMessageItem | None,
         context: dict[str, Any],
     ) -> AsyncIterator[ThreadStreamEvent]:
         if not os.getenv("OPENAI_API_KEY", "").strip():
@@ -63,9 +63,9 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
                 "Set OPENAI_API_KEY in chatkit/.env.local and restart the server."
             )
 
-        if item and not thread.title:
+        if input_user_message and not thread.title:
             # Make history searchable by eye without an extra model request.
-            text = " ".join(part.text for part in item.content)
+            text = " ".join(part.text for part in input_user_message.content)
             thread.title = " ".join(text.split())[:64]
 
         items_page = await self.store.load_thread_items(

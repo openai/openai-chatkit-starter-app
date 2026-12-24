@@ -38,7 +38,7 @@ const artwork = (
       const t = (1 - Math.cos((i / 55) * Math.PI)) / 2;
       return (
         <path
-          key={i}
+          key={t}
           d={`M 5 83
               C ${95 - 55 * t} ${124 - 96 * t}, ${131 - 90 * t} ${-95 + 358 * t}, ${160 + 70 * t} ${90 - 25 * t}
               S ${320 + 28 * t} ${67 + 125 * t}, 395 75`}
@@ -86,6 +86,7 @@ export function Welcome({ hidden, unavailable, ready, onSend }: WelcomeProps) {
       >
         <textarea
           ref={input}
+          // biome-ignore lint/a11y/noAutofocus: Each new chat starts ready for typing.
           autoFocus
           aria-label="Message"
           placeholder="Ask anything"
@@ -118,6 +119,7 @@ export function Welcome({ hidden, unavailable, ready, onSend }: WelcomeProps) {
       <div className="prompts">
         {prompts.map(({ icon: Icon, label, text }) => (
           <button
+            type="button"
             key={label}
             onClick={() => {
               setText(text);
