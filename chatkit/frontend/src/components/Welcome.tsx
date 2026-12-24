@@ -86,6 +86,7 @@ export function Welcome({ hidden, unavailable, ready, onSend }: WelcomeProps) {
       >
         <textarea
           ref={input}
+          autoFocus
           aria-label="Message"
           placeholder="Ask anything"
           rows={1}
