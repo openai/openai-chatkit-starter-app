@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 from typing import Any
 
 from agents import Agent, Runner
@@ -14,6 +15,7 @@ from chatkit.server import ChatKitServer
 from chatkit.types import ThreadMetadata, ThreadStreamEvent, UserMessageItem
 
 from .memory_store import MemoryStore
+from .streaming import batch_text_deltas
 
 MAX_RECENT_ITEMS = 30
 DEFAULT_MODEL = "gpt-6-luna"
@@ -90,5 +92,7 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
             context=agent_context,
         )
 
-        async for event in stream_agent_response(agent_context, result):
-            yield event
+        events = stream_agent_response(agent_context, result)
+        async with aclosing(batch_text_deltas(events)) as stream:
+            async for event in stream:
+                yield event

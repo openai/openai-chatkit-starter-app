@@ -42,6 +42,8 @@ async def chatkit_endpoint(request: Request) -> Response:
         response = Response(content=result.json, media_type="application/json")
 
     response.headers["Cache-Control"] = "no-store"
+    if isinstance(response, StreamingResponse):
+        response.headers["X-Accel-Buffering"] = "no"
     if session_id not in sessions:
         session_id = token_urlsafe()
         sessions[session_id] = server

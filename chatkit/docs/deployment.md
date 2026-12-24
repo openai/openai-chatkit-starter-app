@@ -30,6 +30,8 @@ location = /chatkit {
 
 Trust forwarded headers only from your proxy. Verify that FastAPI sees HTTPS so it sets the session cookie’s `Secure` flag. Check buffering and timeouts at every intermediary, including a load balancer or CDN.
 
+If the console shows `Error handling thread event` with React error #185, check when events reach the browser. A proxy that releases an entire reply at once can overwhelm ChatKit’s renderer. The starter groups adjacent text updates for up to 33 ms and sends `X-Accel-Buffering: no` for Nginx. Other proxies may need their own streaming settings. Compare the same prompt locally and through the proxy.
+
 ## Find the first failing step
 
 Open the browser’s Network panel and reload the page. Inspect requests in order.

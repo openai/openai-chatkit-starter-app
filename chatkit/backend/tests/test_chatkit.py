@@ -8,8 +8,11 @@ from unittest.mock import patch
 
 from chatkit.types import (
     AssistantMessageContent,
+    AssistantMessageContentPartTextDelta,
     AssistantMessageItem,
+    ThreadItemAddedEvent,
     ThreadItemDoneEvent,
+    ThreadItemUpdatedEvent,
 )
 from fastapi.testclient import TestClient
 
@@ -18,14 +21,20 @@ from app.server import configured_model
 
 
 async def reply(context, result):
-    yield ThreadItemDoneEvent(
-        item=AssistantMessageItem(
-            id=context.generate_id("message"),
-            thread_id=context.thread.id,
-            created_at=datetime.now(),
-            content=[AssistantMessageContent(text="A test reply")],
-        )
+    item = AssistantMessageItem(
+        id=context.generate_id("message"),
+        thread_id=context.thread.id,
+        created_at=datetime.now(),
+        content=[AssistantMessageContent(text="")],
     )
+    yield ThreadItemAddedEvent(item=item)
+    for char in "A test reply":
+        yield ThreadItemUpdatedEvent(
+            item_id=item.id,
+            update=AssistantMessageContentPartTextDelta(content_index=0, delta=char),
+        )
+        item.content[0].text += char
+    yield ThreadItemDoneEvent(item=item)
 
 
 def send(client, text, thread_id=None):
@@ -43,6 +52,7 @@ def send(client, text, thread_id=None):
     response = client.post("/chatkit", json={"type": operation, "params": params})
     response.raise_for_status()
     assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["x-accel-buffering"] == "no"
     return [
         json.loads(line[6:])
         for line in response.iter_lines()
@@ -78,7 +88,10 @@ class ChatKitTests(TestCase):
     @patch("app.server.stream_agent_response", reply)
     @patch("app.server.Runner.run_streamed")
     def test_conversation(self, run):
-        events = send(self.client, "Remember blue")
+        with patch("app.streaming.BATCH_SECONDS", 60):
+            events = send(self.client, "Remember blue")
+        updates = [e["update"] for e in events if e["type"] == "thread.item.updated"]
+        self.assertEqual([update["delta"] for update in updates], ["A test reply"])
         thread_id = events[0]["thread"]["id"]
         send(self.client, "Which color?", thread_id)
         for call in run.call_args_list:
@@ -96,7 +109,9 @@ class ChatKitTests(TestCase):
             )
             self.assertEqual(other_browser.post("/chatkit", json=get).status_code, 404)
 
-        thread = self.client.post("/chatkit", json=get).json()
+        response = self.client.post("/chatkit", json=get)
+        self.assertNotIn("x-accel-buffering", response.headers)
+        thread = response.json()
         self.assertEqual(thread["title"], "Remember blue")
         self.assertEqual(
             [item["content"][0]["text"] for item in thread["items"]["data"]],
