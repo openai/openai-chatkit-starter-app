@@ -6,7 +6,7 @@ Run [ChatKit](https://developers.openai.com/api/docs/guides/chatkit) with a Reac
 
 ## Quick start
 
-Install Node.js 24 LTS with npm, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Bash. uv manages the Python environment and downloads a compatible Python interpreter (3.11+) if needed. Run these commands from the repository root.
+Install Node.js 26 LTS with npm, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Bash. uv manages the Python environment and downloads a compatible Python interpreter (3.11+) if needed. Run these commands from the repository root.
 
 ```sh
 cd chatkit

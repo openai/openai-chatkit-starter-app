@@ -16,11 +16,13 @@ jobs:
       run:
         working-directory: chatkit/backend
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"
-          python-version: "3.13"
+          python-version: "3.15"
           enable-cache: true
           cache-dependency-glob: chatkit/backend/uv.lock
       - run: uv sync --locked
@@ -36,10 +38,12 @@ jobs:
       run:
         working-directory: chatkit
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
           cache: npm
           cache-dependency-path: chatkit/package-lock.json
       - name: Require TypeScript and ESM source files
