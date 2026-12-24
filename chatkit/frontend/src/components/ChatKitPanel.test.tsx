@@ -76,16 +76,18 @@ it("leaves focus on another control while a thread opens", async () => {
   expect(document.activeElement).toBe(history);
 });
 
-it("lets the user edit a prompt and add a line before sending", async () => {
+it("lets the user edit the TypeScript prompt before sending", async () => {
   const { user, chat, message } = setup();
   fireEvent(chat, new CustomEvent("chatkit.ready"));
   await user.click(screen.getByRole("button", { name: "Code" }));
   expect(document.activeElement).toBe(message);
-  await user.keyboard("{End}{Shift>}{Enter}{/Shift}Use TypeScript.");
+  await user.keyboard("{End}{Shift>}{Enter}{/Shift}Show seconds.");
   expect(chat.sendUserMessage).not.toHaveBeenCalled();
   await user.keyboard("{Enter}");
   expect(chat.sendUserMessage).toHaveBeenCalledWith({
-    text: expect.stringMatching(/clock.*\nUse TypeScript\.$/),
+    text: expect.stringMatching(
+      /clock.*TypeScript 7.*ES modules\.\nShow seconds\.$/,
+    ),
     newThread: true,
   });
 });

@@ -48,6 +48,8 @@ jobs:
           cache-dependency-path: chatkit/package-lock.json
       - name: Require TypeScript and ESM source files
         working-directory: .
+        env:
+          GIT_ICASE_PATHSPECS: "1"
         run: |
           if git ls-files -- '*.js' '*.jsx' '*.mjs' '*.cjs' '*.cts' | grep .; then
             echo "::error::Use TypeScript ESM (.ts, .tsx, or .mts) for source files and tooling."
