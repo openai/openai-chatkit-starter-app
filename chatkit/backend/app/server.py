@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import AsyncIterator
-from contextlib import aclosing
+from collections.abc import AsyncGenerator
+from contextlib import aclosing, nullcontext
 from typing import Any
 
 from agents import Agent, Runner
@@ -59,7 +59,7 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
         thread: ThreadMetadata,
         input_user_message: UserMessageItem | None,
         context: dict[str, Any],
-    ) -> AsyncIterator[ThreadStreamEvent]:
+    ) -> AsyncGenerator[ThreadStreamEvent, None]:
         if not os.getenv("OPENAI_API_KEY", "").strip():
             raise CustomStreamError(
                 "Set OPENAI_API_KEY in chatkit/.env.local and restart the server."
@@ -93,6 +93,10 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
         )
 
         events = stream_agent_response(agent_context, result)
-        async with aclosing(batch_text_deltas(events)) as stream:
+        # Close the batcher's pending read before closing the SDK generator.
+        source = (
+            aclosing(events) if isinstance(events, AsyncGenerator) else nullcontext()
+        )
+        async with source, aclosing(batch_text_deltas(events)) as stream:
             async for event in stream:
                 yield event

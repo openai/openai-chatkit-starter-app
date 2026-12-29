@@ -2,7 +2,7 @@
 
 import json
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import patch
 
@@ -174,6 +174,30 @@ class ChatKitTests(TestCase):
 
 
 class StreamTests(IsolatedAsyncioTestCase):
+    @patch.dict(os.environ, OPENAI_API_KEY="test")
+    @patch("app.server.Runner.run_streamed")
+    async def test_close_after_non_text_event_closes_agent_stream(self, run):
+        from chatkit.types import NoticeEvent, ThreadMetadata
+
+        from app.server import StarterChatServer
+
+        closed = False
+
+        async def events():
+            nonlocal closed
+            try:
+                yield NoticeEvent(level="info", message="Started")
+            finally:
+                closed = True
+
+        thread = ThreadMetadata(id="thread", created_at=datetime.now(UTC))
+        source = events()
+        with patch("app.server.stream_agent_response", return_value=source):
+            reply_stream = StarterChatServer().respond(thread, None, {})
+            await anext(reply_stream)
+            await reply_stream.aclose()
+        self.assertTrue(closed)
+
     async def test_unrelated_store_errors_are_not_reported_as_lost_sessions(self):
         async def missing_item():
             yield b"data: first event\n\n"
