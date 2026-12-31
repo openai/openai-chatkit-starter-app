@@ -96,7 +96,10 @@ class MemoryStore(Store[dict]):
         sort_key,
         cursor_key,
     ):
-        sorted_rows = sorted(rows, key=sort_key, reverse=order == "desc")
+        # Reverse the full insertion-stable order, including timestamp ties.
+        sorted_rows = sorted(rows, key=sort_key)
+        if order == "desc":
+            sorted_rows.reverse()
         start = 0
         if after:
             for idx, row in enumerate(sorted_rows):

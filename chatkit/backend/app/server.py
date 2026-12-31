@@ -12,6 +12,7 @@ from agents import Agent, Runner
 from chatkit.agents import AgentContext, simple_to_agent_input, stream_agent_response
 from chatkit.errors import CustomStreamError
 from chatkit.server import ChatKitServer
+from chatkit.store import NotFoundError
 from chatkit.types import ThreadMetadata, ThreadStreamEvent, UserMessageItem
 
 from .memory_store import MemoryStore
@@ -65,19 +66,31 @@ class StarterChatServer(ChatKitServer[dict[str, Any]]):
                 "Set OPENAI_API_KEY in chatkit/.env.local and restart the server."
             )
 
-        if input_user_message and not thread.title:
-            # Make history searchable by eye without an extra model request.
-            text = " ".join(part.text for part in input_user_message.content)
-            thread.title = " ".join(text.split())[:64]
-
+        # Another request can append messages after this one is stored but
+        # before respond() starts. Read only the history preceding this turn.
         items_page = await self.store.load_thread_items(
             thread.id,
-            after=None,
-            limit=MAX_RECENT_ITEMS,
+            after=input_user_message.id if input_user_message else None,
+            limit=MAX_RECENT_ITEMS - 1 if input_user_message else MAX_RECENT_ITEMS,
             order="desc",
             context=context,
         )
         items = list(reversed(items_page.data))
+        if input_user_message:
+            # A retry can remove the message while this stream is paused.
+            try:
+                message = await self.store.load_item(
+                    thread.id, input_user_message.id, context
+                )
+            except NotFoundError as exc:
+                raise CustomStreamError("This message is no longer available.") from exc
+            items.append(message)
+
+            if not thread.title:
+                # Make history searchable by eye without an extra model request.
+                text = " ".join(part.text for part in input_user_message.content)
+                thread.title = " ".join(text.split())[:64]
+
         agent_input = await simple_to_agent_input(items)
 
         agent_context = AgentContext(
