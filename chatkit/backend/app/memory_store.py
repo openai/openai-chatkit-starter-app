@@ -38,7 +38,7 @@ class MemoryStore(Store[dict]):
             after,
             limit,
             order,
-            sort_key=lambda t: t.created_at,
+            sort_key=lambda t: t.created_at.timestamp(),
             cursor_key=lambda t: t.id,
         )
 
@@ -51,7 +51,7 @@ class MemoryStore(Store[dict]):
             after,
             limit,
             order,
-            sort_key=lambda i: i.created_at,
+            sort_key=lambda i: i.created_at.timestamp(),
             cursor_key=lambda i: i.id,
         )
 

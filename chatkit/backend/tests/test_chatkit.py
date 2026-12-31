@@ -2,8 +2,9 @@
 
 import json
 import os
-from datetime import datetime
-from unittest import IsolatedAsyncioTestCase, TestCase
+import time
+from datetime import UTC, datetime, timedelta
+from unittest import IsolatedAsyncioTestCase, TestCase, skipUnless
 from unittest.mock import patch
 
 from chatkit.server import StreamingResult
@@ -15,11 +16,14 @@ from chatkit.types import (
     ThreadItemAddedEvent,
     ThreadItemDoneEvent,
     ThreadItemUpdatedEvent,
+    ThreadMetadata,
+    UserMessageItem,
 )
 from fastapi.testclient import TestClient
 
 from app.main import app, sessions, stream_events
-from app.server import configured_model
+from app.memory_store import MemoryStore
+from app.server import MAX_RECENT_ITEMS, configured_model
 
 
 async def reply(context, result):
@@ -171,6 +175,70 @@ class ChatKitTests(TestCase):
 
     def test_invalid_request(self):
         self.assertEqual(self.client.post("/chatkit", json={}).status_code, 400)
+
+
+class MemoryStoreTests(IsolatedAsyncioTestCase):
+    @skipUnless(hasattr(time, "tzset"), "requires local timezone switching")
+    async def test_history_order_across_clock_rollback(self):
+        store = MemoryStore()
+        start = datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
+        # The SDK supplies naive local datetime.now() values. Preserve the fold
+        # during the repeated hour by constructing them from actual instants.
+        try:
+            with patch.dict(os.environ, TZ="Europe/London"):
+                time.tzset()
+                for index in range(MAX_RECENT_ITEMS + 1):
+                    instant = start + timedelta(minutes=index)
+                    created_at = datetime.fromtimestamp(instant.timestamp())
+                    await store.save_thread(
+                        ThreadMetadata(id=f"thread-{index}", created_at=created_at), {}
+                    )
+                    await store.add_thread_item(
+                        "conversation",
+                        UserMessageItem(
+                            id=f"message-{index}",
+                            thread_id="conversation",
+                            created_at=created_at,
+                            content=[{"type": "input_text", "text": str(index)}],
+                            inference_options={},
+                        ),
+                        {},
+                    )
+                self.assertEqual(created_at.fold, 1)
+                for loader, prefix in (
+                    (
+                        lambda **kw: store.load_thread_items("conversation", **kw),
+                        "message",
+                    ),
+                    (store.load_threads, "thread"),
+                ):
+                    first = await loader(
+                        after=None, limit=MAX_RECENT_ITEMS, order="desc", context={}
+                    )
+                    self.assertEqual(
+                        [row.id for row in first.data],
+                        [f"{prefix}-{i}" for i in range(MAX_RECENT_ITEMS, 0, -1)],
+                    )
+                    self.assertTrue(first.has_more)
+                    older = await loader(
+                        after=first.after, limit=1, order="desc", context={}
+                    )
+                    self.assertEqual([row.id for row in older.data], [f"{prefix}-0"])
+                    ascending = await loader(
+                        after=None, limit=2, order="asc", context={}
+                    )
+                    self.assertEqual(
+                        [row.id for row in ascending.data],
+                        [f"{prefix}-0", f"{prefix}-1"],
+                    )
+                    second = await loader(
+                        after=ascending.after, limit=2, order="asc", context={}
+                    )
+                    self.assertEqual(
+                        [row.id for row in second.data], [f"{prefix}-2", f"{prefix}-3"]
+                    )
+        finally:
+            time.tzset()
 
 
 class StreamTests(IsolatedAsyncioTestCase):
