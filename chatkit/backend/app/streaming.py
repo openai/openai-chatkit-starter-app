@@ -13,6 +13,40 @@ MAX_BATCH_CHARS = 4096
 BATCH_SECONDS = 1 / 30
 
 
+async def _collect_text(
+    events: AsyncIterator[ThreadStreamEvent],
+    item_id: str,
+    part: AssistantMessageContentPartTextDelta,
+    deadline: float,
+    flushed: asyncio.Event,
+) -> ThreadStreamEvent | None:
+    """Return the first unmerged event, or None if we hit a limit."""
+    loop = asyncio.get_running_loop()
+    # Keep one pending read across a pause. Ready deltas can share
+    # this task until the batch fills or a different event arrives.
+    collected = 0
+    while len(part.delta) < MAX_BATCH_CHARS and loop.time() < deadline:
+        if collected and collected % 128 == 0:
+            # A buffered iterator may return synchronously for the whole burst.
+            await asyncio.sleep(0)
+            if flushed.is_set() or loop.time() >= deadline:
+                break
+        following = await anext(events)
+        if (
+            flushed.is_set()
+            or loop.time() >= deadline
+            or not isinstance(following, ThreadItemUpdatedEvent)
+            or not isinstance(following.update, AssistantMessageContentPartTextDelta)
+            or following.item_id != item_id
+            or following.update.content_index != part.content_index
+            or len(part.delta) + len(following.update.delta) > MAX_BATCH_CHARS
+        ):
+            return following
+        part.delta += following.update.delta
+        collected += 1
+    return None
+
+
 async def batch_text_deltas(
     events: AsyncIterator[ThreadStreamEvent],
 ) -> AsyncGenerator[ThreadStreamEvent, None]:
@@ -31,33 +65,26 @@ async def batch_text_deltas(
         part = event.update.model_copy()
         batch = event.model_copy(update={"update": part})
         deadline = loop.time() + BATCH_SECONDS
-        while True:
-            if len(part.delta) >= MAX_BATCH_CHARS or loop.time() >= deadline:
-                yield batch
-                event = await anext(events, None)
-                break
+        flushed = asyncio.Event()
 
-            read = asyncio.ensure_future(anext(events, None))
+        read = asyncio.create_task(
+            _collect_text(events, batch.item_id, part, deadline, flushed)
+        )
+        try:
+            await asyncio.wait({read}, timeout=deadline - loop.time())
+            # Freeze the batch before yielding, even while the read is pending.
+            flushed.set()
+            if read.cancelled():
+                raise asyncio.CancelledError
+            yield batch
             try:
-                done, _ = await asyncio.wait({read}, timeout=deadline - loop.time())
-                if not done or read.exception() is not None:
-                    # Flush before a pause or error without cancelling the SDK read.
-                    yield batch
-                    event = await read
-                    break
-            except (asyncio.CancelledError, GeneratorExit):
-                read.cancel()
-                await asyncio.gather(read, return_exceptions=True)
-                raise
-
-            event = read.result()
-            if (
-                not isinstance(event, ThreadItemUpdatedEvent)
-                or not isinstance(event.update, AssistantMessageContentPartTextDelta)
-                or event.item_id != batch.item_id
-                or event.update.content_index != part.content_index
-                or len(part.delta) + len(event.update.delta) > MAX_BATCH_CHARS
-            ):
-                yield batch
-                break
-            part.delta += event.update.delta
+                event = await read
+            except StopAsyncIteration:
+                return
+        except (asyncio.CancelledError, GeneratorExit):
+            read.cancel()
+            await asyncio.gather(read, return_exceptions=True)
+            raise
+        if event is None:
+            # Size or time limit reached without reading ahead.
+            event = await anext(events, None)
