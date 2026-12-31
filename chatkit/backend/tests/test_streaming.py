@@ -58,6 +58,41 @@ class StreamingTests(IsolatedAsyncioTestCase):
             [event async for event in batch_text_deltas(stream(*events))], events
         )
 
+    @patch("app.streaming.BATCH_SECONDS", 60)
+    async def test_ready_burst_uses_a_single_reader_for_the_batch(self):
+        readers = set()
+        scheduled = asyncio.Event()
+
+        async def burst():
+            for i in range(256):
+                readers.add(asyncio.current_task())
+                if i == 1:
+                    asyncio.get_running_loop().call_soon(scheduled.set)
+                yield text("x")
+            self.assertTrue(scheduled.is_set())
+
+        replies = [event async for event in batch_text_deltas(burst())]
+        self.assertEqual(replies, [text("x" * 256)])
+        # The caller reads the first event. One task can drain the rest.
+        self.assertLessEqual(len(readers), 2)
+
+    @patch("app.streaming.BATCH_SECONDS", 60)
+    async def test_full_batch_is_emitted_before_requesting_more(self):
+        advanced = False
+
+        async def source():
+            nonlocal advanced
+            yield text("a" * (MAX_BATCH_CHARS - 1))
+            yield text("b")
+            advanced = True
+            yield text("c")
+
+        async with aclosing(batch_text_deltas(source())) as replies:
+            first = await anext(replies)
+            self.assertEqual(first, text("a" * (MAX_BATCH_CHARS - 1) + "b"))
+            self.assertFalse(advanced)
+            self.assertEqual(await anext(replies), text("c"))
+
     async def test_pause_flushes_text_and_keeps_the_read_alive(self):
         resume = asyncio.Event()
 
