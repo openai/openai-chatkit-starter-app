@@ -98,11 +98,14 @@ class MemoryStore(Store[dict]):
     ):
         sorted_rows = sorted(rows, key=sort_key, reverse=order == "desc")
         start = 0
-        if after:
+        if after is not None:
             for idx, row in enumerate(sorted_rows):
                 if cursor_key(row) == after:
                     start = idx + 1
                     break
+            else:
+                # If the cursor was deleted, we no longer know where to resume.
+                return Page(data=[], has_more=False, after=None)
         data = sorted_rows[start : start + limit]
         has_more = start + limit < len(sorted_rows)
         next_after = cursor_key(data[-1]) if has_more and data else None
