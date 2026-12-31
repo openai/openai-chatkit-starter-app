@@ -5,8 +5,6 @@ A production app would implement this using a persistent database.
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 from chatkit.store import NotFoundError, Store
 from chatkit.types import Attachment, Page, ThreadItem, ThreadMetadata
 
@@ -18,16 +16,25 @@ class ThreadNotFoundError(NotFoundError):
 class MemoryStore(Store[dict]):
     def __init__(self) -> None:
         self.threads: dict[str, ThreadMetadata] = {}
-        self.items: dict[str, list[ThreadItem]] = defaultdict(list)
+        self.items: dict[str, list[ThreadItem]] = {}
 
     async def load_thread(self, thread_id: str, context: dict) -> ThreadMetadata:
         if thread_id not in self.threads:
             raise ThreadNotFoundError("Conversation not found")
+        context.setdefault("known_threads", set()).add(thread_id)
         return self.threads[thread_id]
 
     async def save_thread(self, thread: ThreadMetadata, context: dict) -> None:
+        # A stream may save a title after a different request deletes the chat.
+        # Remember existing threads only for the lifetime of this request.
+        known = context.setdefault("known_threads", set())
+        if thread.id in known and thread.id not in self.threads:
+            raise ThreadNotFoundError("Conversation not found")
+
         # A new thread may include inline items. The SDK loads them separately.
         self.threads[thread.id] = ThreadMetadata(**thread.model_dump(exclude={"items"}))
+        self.items.setdefault(thread.id, [])
+        known.add(thread.id)
 
     async def load_threads(
         self, limit: int, after: str | None, order: str, context: dict
@@ -58,10 +65,14 @@ class MemoryStore(Store[dict]):
     async def add_thread_item(
         self, thread_id: str, item: ThreadItem, context: dict
     ) -> None:
-        self.items[thread_id].append(item)
+        # Late stream completions and cancellation cleanup must not recreate a list.
+        if thread_id in self.items:
+            self.items[thread_id].append(item)
 
     async def save_item(self, thread_id: str, item: ThreadItem, context: dict) -> None:
-        items = self.items[thread_id]
+        items = self.items.get(thread_id)
+        if items is None:
+            return
         for idx, existing in enumerate(items):
             if existing.id == item.id:
                 items[idx] = item
@@ -83,9 +94,10 @@ class MemoryStore(Store[dict]):
     async def delete_thread_item(
         self, thread_id: str, item_id: str, context: dict
     ) -> None:
-        self.items[thread_id] = [
-            item for item in self.items.get(thread_id, []) if item.id != item_id
-        ]
+        if thread_id in self.items:
+            self.items[thread_id] = [
+                item for item in self.items[thread_id] if item.id != item_id
+            ]
 
     def _paginate(
         self,

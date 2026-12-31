@@ -19,7 +19,7 @@ from chatkit.types import (
 from fastapi.testclient import TestClient
 
 from app.main import app, sessions, stream_events
-from app.server import configured_model
+from app.server import StarterChatServer, configured_model
 
 
 async def reply(context, result):
@@ -174,6 +174,55 @@ class ChatKitTests(TestCase):
 
 
 class StreamTests(IsolatedAsyncioTestCase):
+    @patch.dict(os.environ, OPENAI_API_KEY="test")
+    @patch("app.server.Runner.run_streamed")
+    async def test_delete_during_reply_keeps_thread_and_items_deleted(self, run):
+        create = {
+            "type": "threads.create",
+            "params": {
+                "input": {
+                    "content": [{"type": "input_text", "text": "A new chat"}],
+                    "attachments": [],
+                    "inference_options": {},
+                }
+            },
+        }
+
+        for boundary in (ThreadItemAddedEvent, ThreadItemDoneEvent):
+            server = StarterChatServer()
+
+            async def delete_during_reply(
+                context, result, boundary=boundary, server=server
+            ):
+                async for event in reply(context, result):
+                    if isinstance(event, boundary):
+                        delete = {
+                            "type": "threads.delete",
+                            "params": {"thread_id": context.thread.id},
+                        }
+                        await server.process(json.dumps(delete).encode(), {})
+                    yield event
+
+            with (
+                self.subTest(boundary=boundary),
+                patch("app.server.stream_agent_response", delete_during_reply),
+            ):
+                stream = await server.process(json.dumps(create).encode(), {})
+                assert isinstance(stream, StreamingResult)
+                if boundary is ThreadItemAddedEvent:
+                    with self.assertLogs("chatkit", level="ERROR"):
+                        events = [chunk async for chunk in stream_events(stream)]
+                    self.assertEqual(json.loads(events[-1][6:])["type"], "error")
+                else:
+                    events = [chunk async for chunk in stream_events(stream)]
+                thread_id = json.loads(events[0][6:])["thread"]["id"]
+                threads = await server.store.load_threads(10, None, "desc", {})
+                items = await server.store.load_thread_items(
+                    thread_id, None, 10, "asc", {}
+                )
+                self.assertEqual(threads.data, [])
+                self.assertEqual(items.data, [])
+
     async def test_unrelated_store_errors_are_not_reported_as_lost_sessions(self):
         async def missing_item():
             yield b"data: first event\n\n"
