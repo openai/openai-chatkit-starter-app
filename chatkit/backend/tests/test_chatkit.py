@@ -15,11 +15,12 @@ from chatkit.types import (
     ThreadItemAddedEvent,
     ThreadItemDoneEvent,
     ThreadItemUpdatedEvent,
+    ThreadMetadata,
 )
 from fastapi.testclient import TestClient
 
 from app.main import app, sessions, stream_events
-from app.server import configured_model
+from app.server import StarterChatServer, configured_model
 
 
 async def reply(context, result):
@@ -39,7 +40,7 @@ async def reply(context, result):
     yield ThreadItemDoneEvent(item=item)
 
 
-def send(client, text, thread_id=None):
+def message_request(text, thread_id=None):
     params = {
         "input": {
             "content": [{"type": "input_text", "text": text}],
@@ -51,7 +52,11 @@ def send(client, text, thread_id=None):
     if thread_id:
         params["thread_id"] = thread_id
         operation = "threads.add_user_message"
-    response = client.post("/chatkit", json={"type": operation, "params": params})
+    return {"type": operation, "params": params}
+
+
+def send(client, text, thread_id=None):
+    response = client.post("/chatkit", json=message_request(text, thread_id))
     response.raise_for_status()
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.headers["x-accel-buffering"] == "no"
@@ -174,6 +179,56 @@ class ChatKitTests(TestCase):
 
 
 class StreamTests(IsolatedAsyncioTestCase):
+    async def followup(self, server, text):
+        request = message_request(text, "thread")
+        result = await server.process(json.dumps(request), {})
+        assert isinstance(result, StreamingResult)
+        return (json.loads(event[6:]) async for event in result)
+
+    @patch.dict(os.environ, OPENAI_API_KEY="test")
+    @patch("app.server.stream_agent_response", reply)
+    @patch("app.server.Runner.run_streamed")
+    @patch("chatkit.server.datetime")
+    async def test_overlapping_replies_end_at_their_own_user_message(self, clock, run):
+        # Both messages can land within a single clock tick.
+        clock.now.return_value = datetime.now()
+        server = StarterChatServer()
+        thread = ThreadMetadata(id="thread", created_at=datetime.now(), title="Chat")
+        await server.store.save_thread(thread, {})
+
+        # Let the second request finish after the first user message is stored
+        # but before the first reply reads the thread.
+        first = await self.followup(server, "Translate")
+        self.assertEqual((await anext(first))["type"], "thread.item.done")
+        second = await self.followup(server, "Summarize")
+        for stream in (second, first):
+            events = [event async for event in stream]
+            self.assertEqual(events[-1]["item"]["type"], "assistant_message")
+
+        self.assertEqual(
+            [
+                [item["content"][0]["text"] for item in call.args[1]]
+                for call in run.call_args_list
+            ],
+            [["Translate", "Summarize"], ["Translate"]],
+        )
+
+    @patch.dict(os.environ, OPENAI_API_KEY="test")
+    @patch("app.server.stream_agent_response", reply)
+    @patch("app.server.Runner.run_streamed")
+    async def test_removed_message_does_not_start_a_reply(self, run):
+        server = StarterChatServer()
+        thread = ThreadMetadata(id="thread", created_at=datetime.now(), title="Chat")
+        await server.store.save_thread(thread, {})
+        pending = await self.followup(server, "Translate")
+        item = (await anext(pending))["item"]
+        await server.store.delete_thread_item(thread.id, item["id"], {})
+
+        events = [event async for event in pending]
+        self.assertEqual(events[-1]["type"], "error")
+        self.assertFalse(events[-1]["allow_retry"])
+        run.assert_not_called()
+
     async def test_unrelated_store_errors_are_not_reported_as_lost_sessions(self):
         async def missing_item():
             yield b"data: first event\n\n"
